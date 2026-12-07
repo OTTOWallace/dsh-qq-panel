@@ -1,0 +1,30 @@
+{
+  "name": "dsh-qq-panel",
+  "version": "0.1.1",
+  "description": "QQ 桥接配置面板：在 Web 设置页里直接改 qq-dsh-bridge 的语音/深潜/白名单配置，并可一键重启桥接。",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./client": "./lib/client.js"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

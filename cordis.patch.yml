@@ -1,0 +1,4 @@
+# dsh-qq-panel：把宿主端插件插进 profile 条目列表
+- insert:
+    - id: qq-panel
+      name: 'dsh-qq-panel'

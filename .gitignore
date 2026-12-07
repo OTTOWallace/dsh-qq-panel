@@ -1,0 +1,9 @@
+# 备份文件
+*.bak
+*.bak-*
+*.bak2
+
+# 运行时
+node_modules/
+*.log
+.DS_Store
