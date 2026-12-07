@@ -23,6 +23,39 @@ dsh-web（:3081）
 - 停掉桥接：本插件所有操作报错
 - 本插件**不在**客户端做任何业务判定，只是配置编辑器的服务端
 
+## 关联清单（换机器/排障时对照）
+
+| 关联项 | 值 | 说明 |
+| --- | --- | --- |
+| 桥接仓库 | https://github.com/OTTOWallace/qq-dsh-bridge | 本插件操作的对象，独立 systemd 服务 |
+| 桥接主程序 | `/root/qq-dsh-bridge/bridge.mjs` | 读 `config.json` 的那一方 |
+| 被编辑的配置 | `/root/qq-dsh-bridge/config.json` | **不入库**，模板见桥接仓库的 `config.example.json` |
+| systemd 服务 | `qq-dsh-bridge.service` | `/save?restart=true` 会 `systemctl restart` |
+| 日志来源 | `journalctl -u qq-dsh-bridge` | `/state` 返回最近 12 条（已脱敏） |
+| 生效检查 | 桥接的 `.config-applied-hash` | 桥接启动时写入，`doctor.sh`【6】据此判断改了没重启 |
+| QQ 侧 agent 配置 | `/var/lib/qqagent/.dsh/profiles/sdk/cordis.patch.yml` | **不在两个仓库里**，但字段语义与之相关（见桥接仓库 REFERENCES 第六节） |
+| 宿主 | `dsh-web.service`（:3081），前面是 `dsh-gate`（:3080） | 本插件运行在 dsh-web 进程内 |
+| 路由前缀 | `/api/qq-panel` | 与宿主其它路由并列 |
+| 前端入口 | `sidebar.panellist.actions` + `settings.section` | 侧边栏按钮 + 设置页分区 |
+| 同 profile 的邻居插件 | `dsh-usage-board` / `dsh-whale-widget` / `dsh-authless` / `dsh-purge-community` | 都在 `/root/.dsh/profiles/web` 的 bundles 里 |
+
+**依赖方向**：本插件 → 桥接（单向）。桥接代码里 `grep -c "qq-panel"` = 0，它完全不知道面板存在。
+
+## 字段与桥接实现的对应关系
+
+面板只是编辑器，语义由桥接决定。改字段前先对一眼桥接侧：
+
+| 面板字段 | 桥接侧读取位置 | 语义陷阱 |
+| --- | --- | --- |
+| `whitelist.groupIds` | `handleMessage()` 群聊门禁 | 空 = **所有群消息被丢弃**（面板已加二次确认） |
+| `bilibili.groupIds` | `biliScopeAllowed()` | 空 = `null` = 继承白名单；填 `0` 同义；要停用请关 `bilibili.enabled` |
+| `bilibili.intentWindowMs` | 卡片 × 下载意图窗口 | 0 会让窗口立即过期（等于关掉自动下载） |
+| `voice.groupIds` / `privateUserIds` | `voiceConfig()` | 空 = `null` = 全部生效（不是"关闭"） |
+| `session.replyDelayMs` | `_sendReply()` | `[0,0]` = 关掉拟人化延迟 |
+| `session.maxContextTokens` | `makeSessionId()` | 超过模型真实窗口会退回死锁风险区 |
+| `privateAllow.mode` | `handleMessage()` 私聊准入 | `all` = 任何人私聊都能烧 token |
+| `dsh.allowRootFallback` | `DshClient.start()` | **只读**：允许无 qqagent 时以 root 跑 agent |
+
 ## 功能
 
 - 72 个可编辑字段（语音 / 生图 / 视频 / 会话 / 私聊准入 / B站 / 深模式 / 黑名单 / 额度告警）
