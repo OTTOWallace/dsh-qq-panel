@@ -1,5 +1,8 @@
 # dsh-qq-panel
 
+> **这个面板同样由四个 AI 模型共同完成**：DeepSeek、Claude、GPT、Gemini 交叉设计与评审
+> （鉴权、原子写、版本锁、字段语义、危险项取舍都是评审阶段定下来的），主控 agent 实现，人类作者验收。
+
 [qq-dsh-bridge](https://github.com/OTTOWallace/qq-dsh-bridge) 的 Web 配置面板 —— 作为 [DSH](https://github.com/deepseek-ai/dsh) Web 的一个插件运行。
 
 在 DSH 侧边栏（「QQ 桥接」）和设置页里直接改桥接的 `config.json`，并一键重启桥接生效。
