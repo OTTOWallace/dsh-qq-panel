@@ -8,7 +8,7 @@
  */
 import { Readable } from 'node:stream'
 import { readFileSync, writeFileSync, copyFileSync, existsSync, unlinkSync } from 'node:fs'
-import plugin from './lib/index.js'
+import plugin, { FIELD_POLICY } from './lib/index.js'
 
 const CONFIG = '/root/qq-dsh-bridge/config.json'
 const original = readFileSync(CONFIG, 'utf8')
@@ -63,6 +63,24 @@ const post = (routePath, payload, extra = {}) =>
   })
 
 try {
+  // 0) 配置字段全覆盖校验：config 里每个叶子都必须显式登记为 可写/只读/隐藏
+  //    这条防的是「代码加了配置字段，但忘了同步面板」——本项目已经踩过一次（session.outbound）
+  {
+    const cfg = JSON.parse(readFileSync(CONFIG, 'utf8'))
+    const leaves = []
+    ;(function walk(o, pre) {
+      for (const [k, v] of Object.entries(o)) {
+        const path = pre ? `${pre}.${k}` : k
+        if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, path)
+        else leaves.push(path)
+      }
+    })(cfg, '')
+    const known = new Set([...FIELD_POLICY.editable, ...FIELD_POLICY.readonly, ...FIELD_POLICY.hidden])
+    const missing = leaves.filter((k) => !known.has(k))
+    ok(missing.length === 0,
+      `配置字段全覆盖（${leaves.length} 个叶子，未登记 ${missing.length}${missing.length ? '：' + missing.slice(0, 6).join(', ') : ''}）`)
+  }
+
   // 1) 路由已注册为 prefix
   ok(route?.kind === 'prefix' && route?.path === '/api/qq-panel', '注册 prefix 路由 /api/qq-panel')
 
